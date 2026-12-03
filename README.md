@@ -2,7 +2,7 @@
 
 [![Autonomous Synthesis](https://img.shields.io/badge/Synthesized%20By-sovLoop%20(Stealth)-0A66C2?style=for-the-badge)](#how-this-pipeline-was-built)
 [![Foundation LLM](https://img.shields.io/badge/Model-qwen3.5%3A9b-111827?style=for-the-badge)](#how-this-pipeline-was-built)
-[![Validation](https://img.shields.io/badge/5--Fold%20OOF-EXACT_MATCH_ACCURACY%200.49080-059669?style=for-the-badge)](#verified-validation-benchmark)
+[![Validation](https://img.shields.io/badge/5--Fold%20OOF-EXACT_MATCH_ACCURACY%200.52153-059669?style=for-the-badge)](#verified-validation-benchmark)
 [![Security](https://img.shields.io/badge/Zero--Pickle-CWE--502%20Compliant-374151?style=for-the-badge)](#governance--production-guarantees)
 [![Kaggle Public Notebook](https://img.shields.io/badge/Kaggle%20Notebook-Public%20Kernel-20BEFF?style=for-the-badge)](https://www.kaggle.com/code/stefanoclss/allstate-purchase-prediction-challenge)
 [![Kaggle Challenge](https://img.shields.io/badge/Challenge-Benchmark-0284C7?style=for-the-badge)](https://www.kaggle.com/competitions/allstate-purchase-prediction-challenge)
@@ -36,9 +36,9 @@ Production data science teams need pipelines that are not only accurate, but **r
 | **Challenge / Dataset** | **Allstate Purchase Prediction - Truncated Quote Sequence Pure-RSI** (`allstate-purchase-prediction-challenge`) |
 | **Target Variable (`y`)** | `purchased_val` (`regression`) |
 | **Evaluation KPI** | `EXACT_MATCH_ACCURACY` (Higher is better) |
-| **Baseline 5-Fold OOF Score** | `0.48497` |
-| **Champion 5-Fold OOF Score** | **`0.49080`** (`+0.00583` verified lift vs. baseline) |
-| **Cross-Fold Stability (Std. Dev.)** | `±0.00668` across `5` strict folds |
+| **Baseline 5-Fold OOF Score** | `0.48537` |
+| **Champion 5-Fold OOF Score** | **`0.52153`** (`+0.03617` verified lift vs. baseline) |
+| **Cross-Fold Stability (Std. Dev.)** | `±0.00594` across `5` strict folds |
 | **Synthesis LLM** | `qwen3.5:9b` (via **sovLoop**) |
 
 ---
@@ -49,9 +49,9 @@ Every individual model inside the unrestricted ensemble is benchmarked independe
 
 | Model Family (`key`) | Standalone Val Score | Mean Fold Fit | Mean Fold Inference | Ensemble Weight | Deployment Role |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| **CatBoost Symmetric** (`catboost`) | `0.49437 ± 0.00618` | `7854.8 ms` | `137.37 ms` | `45.6%` | `Best Solo + Fastest SLA` |
-| **Optuna XGBoost** (`xgb`) | `0.48590 ± 0.00900` | `9261.4 ms` | `189.26 ms` | `31.6%` | `Active Ensemble Member` |
-| **Optuna LightGBM** (`lgbm`) | `0.48510 ± 0.00652` | `8717.1 ms` | `192.50 ms` | `22.9%` | `Active Ensemble Member` |
+| **CatBoost Symmetric** (`catboost`) | `0.52567 ± 0.00619` | `31646.3 ms` | `128.13 ms` | `0.0%` | `Best Solo + Fastest SLA` |
+| **Optuna XGBoost** (`xgb`) | `0.52117 ± 0.00598` | `25248.6 ms` | `285.43 ms` | `84.0%` | `Active Ensemble Member` |
+| **Optuna LightGBM** (`lgbm`) | `0.51843 ± 0.00466` | `27807.4 ms` | `598.20 ms` | `16.0%` | `Active Ensemble Member` |
 
 ---
 
@@ -61,9 +61,9 @@ Every row below corresponds to a verified out-of-fold promotion recorded as an *
 
 | Iteration | Module Evolved | Active Synthesis Operations | 5-Fold OOF `EXACT_MATCH_ACCURACY` | Lift | Engineering Rationale |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| **Gen 0** | `scaffold` | Baseline initialization | `0.48497` | `baseline` | Deterministic 5-fold leak-free baseline anchor |
-| **Gen 1** | `pipeline/models.py` | `lgbm_optuna_tuned`, `catboost_tuned`, `xgb_optuna_tuned` | `0.48820` | `+0.00323` | [Reference Blueprint `allstate_purchase_prediction_gold`] Allstate Purchase Prediction — Test-Truncated Quote Sequence + 7-Option Multi-Class OOF Priors... |
-| **Gen 2** | `pipeline/objective.py` | `log1p_skewed_target` | `0.49080` | `+0.00260` | Signed log1p compression will linearize skewed OOF margin residuals and boost exact match accuracy. [trace:DIVERGE] |
+| **Gen 0** | `scaffold` | Baseline initialization | `0.48537` | `baseline` | Deterministic 5-fold leak-free baseline anchor |
+| **Gen 1** | `pipeline/models.py` | `lgbm_optuna_tuned`, `catboost_tuned`, `xgb_optuna_tuned` | `0.52087` | `+0.03550` | [Reference Blueprint `allstate_purchase_prediction_gold`] Allstate Purchase Prediction — Test-Truncated Quote Sequence + 7-Option Multi-Class OOF Priors... |
+| **Gen 2** | `pipeline/objective.py` | `log1p_skewed_target` | `0.52153` | `+0.00067` | Compressing skewed targets with log1p and robust weighting will lift exact match accuracy. [trace:DIVERGE] |
 
 ---
 
@@ -75,9 +75,9 @@ flowchart LR
     SPLIT --> PRE["1. Preprocessing: median_impute"]
     PRE --> FEAT["2. Features: row_summary_stats"]
     FEAT --> OBJ["3. Objective: log1p_skewed_target"]
-    OBJ --> M0["4. Ensemble: CatBoost Symmetric (46%) + Optuna XGBoost (32%) + Optuna LightGBM (23%)"]
+    OBJ --> M0["4. Ensemble: Optuna XGBoost (84%) + Optuna LightGBM (16%)"]
     M0 --> POST["5. Post-Processing: clip_training_bounds"]
-    POST --> OUT["5-Fold OOF & Holdout (EXACT_MATCH_ACCURACY = 0.49080)"]
+    POST --> OUT["5-Fold OOF & Holdout (EXACT_MATCH_ACCURACY = 0.52153)"]
 ```
 
 | Deliverable | Role in Production Workflow |
